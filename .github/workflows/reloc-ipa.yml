@@ -24,7 +24,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
           mkdir -p Payload
           ditto "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Reloc.app" Payload/Reloc.app
-          lipo -verify_arch arm64 Payload/Reloc.app/Reloc
+          lipo Payload/Reloc.app/Reloc -verify_arch arm64
           test -z "$(find Payload -type f \( -iname '*.pk8' -o -iname '*.p7b' \) -print)"
           zip -qry Reloc.ipa Payload
           shasum -a 256 Reloc.ipa > Reloc.ipa.sha256
