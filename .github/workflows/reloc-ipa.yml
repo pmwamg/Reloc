@@ -1,0 +1,37 @@
+name: Build Reloc IPA
+on:
+  push:
+    branches: [build/reloc-ipa]
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone release
+        run: |
+          set -euo pipefail
+          xcodebuild -project Reloc.xcodeproj -scheme Reloc \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir -p Payload
+          ditto "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Reloc.app" Payload/Reloc.app
+          lipo -verify_arch arm64 Payload/Reloc.app/Reloc
+          test -z "$(find Payload -type f \( -iname '*.pk8' -o -iname '*.p7b' \) -print)"
+          zip -qry Reloc.ipa Payload
+          shasum -a 256 Reloc.ipa > Reloc.ipa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reloc-unsigned
+          path: |
+            Reloc.ipa
+            Reloc.ipa.sha256
+          retention-days: 3
